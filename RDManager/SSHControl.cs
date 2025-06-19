@@ -1464,23 +1464,74 @@ namespace RDManager
                     }
                     else if (f.IsRegularFile)
                     {
-                        var ext = string.Empty;
-                        var extIndex = f.Name.LastIndexOf('.');
-                        if (extIndex >= 0)
+                        if (f.IsSymbolicLink)
                         {
-                            ext = f.Name.Substring(extIndex);
-                        }
+                            // Symbolic link handling  
+                            string targetPath = f.FullName;
 
-                        if (string.IsNullOrWhiteSpace(ext))
+                            // Determine if the target is a directory or file  
+                            bool isDirectory = false;
+                            try
+                            {
+                                var targetAttributes = _sftpClient.GetAttributes(targetPath);
+                                isDirectory = targetAttributes.IsDirectory;
+                            }
+                            catch
+                            {
+                                isDirectory = false;
+                            }
+
+                            if (isDirectory)
+                            {
+                                lvi.Text = f.Name;
+                                lvi.SubItems.Add("");
+                                lvi.SubItems.Add("链接(文件夹)");
+                                lvi.SubItems.Add(f.LastWriteTime.ToString("yyyy/MM/dd HH:mm:ss"));
+                                lvi.ImageIndex = GetFileIconIndex("directory");
+                                lvi.Tag = "directory|" + f.FullName;
+                            }
+                            else
+                            {
+                                var ext = string.Empty;
+                                var extIndex = f.Name.LastIndexOf('.');
+                                if (extIndex >= 0)
+                                {
+                                    ext = f.Name.Substring(extIndex);
+                                }
+
+                                if (string.IsNullOrWhiteSpace(ext))
+                                {
+                                    ext = "文件";
+                                }
+
+                                lvi.Text = f.Name;
+                                lvi.SubItems.Add(f.Length.ToString());
+                                lvi.SubItems.Add("链接(" + ext + ")");
+                                lvi.SubItems.Add(f.LastWriteTime.ToString("yyyy/MM/dd HH:mm:ss"));
+                                lvi.ImageIndex = GetFileIconIndex(ext);
+                                lvi.Tag = "file|" + f.FullName;
+                            }
+                        }
+                        else
                         {
-                            ext = "文件";
-                        }
+                            var ext = string.Empty;
+                            var extIndex = f.Name.LastIndexOf('.');
+                            if (extIndex >= 0)
+                            {
+                                ext = f.Name.Substring(extIndex);
+                            }
 
-                        lvi.Text = f.Name;
-                        lvi.SubItems.Add(f.Length.ToString());
-                        lvi.SubItems.Add(ext);
-                        lvi.SubItems.Add(f.LastWriteTime.ToString("yyyy/MM/dd HH:mm:ss"));
-                        lvi.ImageIndex = GetFileIconIndex(ext);
+                            if (string.IsNullOrWhiteSpace(ext))
+                            {
+                                ext = "文件";
+                            }
+
+                            lvi.Text = f.Name;
+                            lvi.SubItems.Add(f.Length.ToString());
+                            lvi.SubItems.Add(ext);
+                            lvi.SubItems.Add(f.LastWriteTime.ToString("yyyy/MM/dd HH:mm:ss"));
+                            lvi.ImageIndex = GetFileIconIndex(ext);
+                        }
                     }
 
                     this.remoteListView.Items.Add(lvi);
